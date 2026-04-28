@@ -1,0 +1,1273 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dự đoán Điểm Tin Học HKII Lớp 10- ML Demo</title>
+    <style>
+      :root {
+        --primary: #2563eb;
+        --primary-light: #3b82f6;
+        --success: #16a34a;
+        --warning: #d97706;
+        --danger: #dc2626;
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #1e293b;
+        --text-secondary: #64748b;
+        --border: #e2e8f0;
+        --radius: 12px;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.6;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+
+      /* HEADER */
+      header {
+        background: linear-gradient(135deg, #1e3a8a, #2563eb);
+        color: white;
+        padding: 40px 0;
+        text-align: center;
+      }
+
+      header h1 {
+        font-size: 2rem;
+        margin-bottom: 8px;
+      }
+
+      header p {
+        opacity: 0.85;
+        font-size: 1.05rem;
+      }
+
+      /* NAVIGATION */
+      .tabs {
+        display: flex;
+        gap: 0;
+        background: var(--card);
+        border-bottom: 2px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+
+      .tab-btn {
+        flex: 1;
+        padding: 16px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        transition: all 0.2s;
+        border-bottom: 3px solid transparent;
+      }
+
+      .tab-btn:hover {
+        background: #f1f5f9;
+      }
+      .tab-btn.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+        background: #eff6ff;
+      }
+
+      .tab-content {
+        display: none;
+        padding: 30px 0;
+      }
+      .tab-content.active {
+        display: block;
+      }
+
+      /* CARD */
+      .card {
+        background: var(--card);
+        border-radius: var(--radius);
+        padding: 28px;
+        margin-bottom: 24px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        border: 1px solid var(--border);
+      }
+
+      .card h2 {
+        font-size: 1.3rem;
+        margin-bottom: 20px;
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* PREDICTION FORM */
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+      }
+
+      .form-group {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .form-group label {
+        font-weight: 600;
+        margin-bottom: 6px;
+        font-size: 0.9rem;
+        color: var(--text-secondary);
+      }
+
+      .form-group input {
+        padding: 12px 14px;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: border-color 0.2s;
+        outline: none;
+      }
+
+      .form-group input:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+
+      .form-group select {
+        padding: 12px 14px;
+        border: 2px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: border-color 0.2s;
+        outline: none;
+        background: white;
+      }
+
+      .form-group select:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+      }
+
+      .btn-predict {
+        display: inline-block;
+        padding: 14px 40px;
+        background: linear-gradient(135deg, #2563eb, #1d4ed8);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 1.05rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          box-shadow 0.15s;
+        margin-top: 10px;
+      }
+
+      .btn-predict:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+      }
+
+      .btn-predict:active {
+        transform: translateY(0);
+      }
+
+      /* RESULT DISPLAY */
+      .result-panel {
+        display: none;
+        margin-top: 24px;
+      }
+
+      .result-panel.show {
+        display: block;
+      }
+
+      .score-display {
+        text-align: center;
+        padding: 30px;
+        border-radius: var(--radius);
+        margin-bottom: 20px;
+      }
+
+      .score-display .score-value {
+        font-size: 4rem;
+        font-weight: 800;
+        line-height: 1;
+      }
+
+      .score-display .score-label {
+        font-size: 1rem;
+        margin-top: 8px;
+        opacity: 0.8;
+      }
+
+      .score-display .rating-badge {
+        display: inline-block;
+        padding: 6px 20px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 1.1rem;
+        margin-top: 12px;
+      }
+
+      .score-display.excellent {
+        background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+        color: #15803d;
+      }
+      .score-display.excellent .rating-badge {
+        background: #16a34a;
+        color: white;
+      }
+      .score-display.good {
+        background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+        color: #1d4ed8;
+      }
+      .score-display.good .rating-badge {
+        background: #2563eb;
+        color: white;
+      }
+      .score-display.average {
+        background: linear-gradient(135deg, #fef9c3, #fef08a);
+        color: #a16207;
+      }
+      .score-display.average .rating-badge {
+        background: #d97706;
+        color: white;
+      }
+      .score-display.weak {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #dc2626;
+      }
+      .score-display.weak .rating-badge {
+        background: #dc2626;
+        color: white;
+      }
+      .score-display.poor {
+        background: linear-gradient(135deg, #fee2e2, #fecaca);
+        color: #991b1b;
+      }
+      .score-display.poor .rating-badge {
+        background: #991b1b;
+        color: white;
+      }
+
+      .model-predictions {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 12px;
+      }
+
+      .model-pred-card {
+        text-align: center;
+        padding: 16px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #f8fafc;
+      }
+
+      .model-pred-card .model-name {
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+        margin-bottom: 4px;
+      }
+
+      .model-pred-card .model-score {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .model-pred-card.best {
+        border-color: var(--primary);
+        background: #eff6ff;
+      }
+
+      /* RESULTS TABLE */
+      .results-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.92rem;
+      }
+
+      .results-table th,
+      .results-table td {
+        padding: 12px 16px;
+        text-align: center;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .results-table th {
+        background: #f1f5f9;
+        font-weight: 700;
+        color: var(--text-secondary);
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .results-table tr:hover td {
+        background: #f8fafc;
+      }
+
+      .results-table .best-row {
+        background: #eff6ff;
+        font-weight: 600;
+      }
+
+      .metric-badge {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 0.82rem;
+        font-weight: 600;
+      }
+
+      .metric-badge.best {
+        background: #dcfce7;
+        color: #15803d;
+      }
+
+      /* CHARTS */
+      .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+        gap: 20px;
+      }
+
+      .chart-item {
+        background: var(--card);
+        border-radius: var(--radius);
+        overflow: hidden;
+        border: 1px solid var(--border);
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        cursor: pointer;
+      }
+
+      .chart-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+      }
+
+      .chart-item img {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+
+      .chart-item .chart-title {
+        padding: 12px 16px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        border-top: 1px solid var(--border);
+      }
+
+      /* MODAL */
+      .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.8);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .modal-overlay.show {
+        display: flex;
+      }
+
+      .modal-overlay img {
+        max-width: 95%;
+        max-height: 95vh;
+        border-radius: 8px;
+      }
+
+      .modal-close {
+        position: absolute;
+        top: 20px;
+        right: 30px;
+        color: white;
+        font-size: 2rem;
+        cursor: pointer;
+        background: none;
+        border: none;
+      }
+
+      /* INFO CARDS */
+      .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .info-card {
+        background: var(--card);
+        padding: 20px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        text-align: center;
+      }
+
+      .info-card .info-value {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--primary);
+      }
+
+      .info-card .info-label {
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+        margin-top: 4px;
+      }
+
+      /* ANALYSIS */
+      .analysis-box {
+        background: #fffbeb;
+        border: 1px solid #fcd34d;
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-top: 16px;
+      }
+
+      .analysis-box h3 {
+        color: #92400e;
+        margin-bottom: 12px;
+      }
+
+      .analysis-box ul {
+        padding-left: 20px;
+        color: #78350f;
+      }
+
+      .analysis-box li {
+        margin-bottom: 6px;
+      }
+
+      /* CLASS TAB BUTTONS */
+      .class-tab-btn.active {
+        background: var(--primary) !important;
+        color: white !important;
+        border-color: var(--primary) !important;
+      }
+
+      /* FOOTER */
+      footer {
+        text-align: center;
+        padding: 30px;
+        color: var(--text-secondary);
+        font-size: 0.85rem;
+        border-top: 1px solid var(--border);
+        margin-top: 40px;
+      }
+
+      @media (max-width: 768px) {
+        .form-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .charts-grid {
+          grid-template-columns: 1fr;
+        }
+        header h1 {
+          font-size: 1.5rem;
+        }
+        .tab-btn {
+          font-size: 0.8rem;
+          padding: 12px 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <h1>&#127891; Dự đoán Điểm Học Kì II Môn Tin Học Lớp 10</h1>
+        <p>
+          Sử dụng Machine Learning ( Random Forest, XGBoost, Ridge Regression, Stacking Ensemble) + Dữ liệu
+          Khảo sát HS
+        </p>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('predict', this)">
+        &#128302; Dự đoán
+      </button>
+      <button class="tab-btn" onclick="switchTab('results', this)">
+        &#128202; Kết quả Mô hình
+      </button>
+      <button class="tab-btn" onclick="switchTab('charts', this)">
+        &#128200; Biểu đồ
+      </button>
+      <button class="tab-btn" onclick="switchTab('dataset', this)">
+        &#128196; Dataset & Features
+      </button>
+      <button class="tab-btn" onclick="switchTab('analysis', this)">
+        &#128218; Phân tích
+      </button>
+    </div>
+
+    <div class="container">
+      <!-- TAB 1: PREDICTION -->
+      <div id="tab-predict" class="tab-content active">
+        <div class="card">
+          <h2>&#127919; Nhập thông tin học sinh</h2>
+          <form id="predict-form">
+            <div class="form-grid">
+              <div class="form-group">
+                <label>ĐGTX 1 <br />(Điểm thường xuyên 1)</label>
+                <input
+                  type="number"
+                  id="dgtx_1"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value="8"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>ĐGTX 2 <br />(Điểm thường xuyên 2)</label>
+                <input
+                  type="number"
+                  id="dgtx_2"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value="8"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>ĐGTX 3 <br />(Điểm thường xuyên 3)</label>
+                <input
+                  type="number"
+                  id="dgtx_3"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value="8"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>ĐGGK <br />(Điểm giữa kỳ)</label>
+                <input
+                  type="number"
+                  id="dggk"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value="7.5"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label>Số buổi vắng <br />(Tổng số buổi vắng)</label>
+                <input
+                  type="number"
+                  id="tong_vang"
+                  min="0"
+                  max="50"
+                  value="0"
+                  required
+                />
+              </div>
+            </div>
+
+            <h3
+              style="
+                margin-top: 28px;
+                margin-bottom: 16px;
+                color: var(--primary);
+              "
+            >
+              📋 Thông tin khảo sát học sinh
+            </h3>
+            <div class="form-grid">
+              <div class="form-group">
+                <label>Mức độ yêu thích môn học</label>
+                <select id="sv_yeu_thich" required>
+                  <option value="1">1 – Rất không thích</option>
+                  <option value="2">2 – Không thích</option>
+                  <option value="3" selected>3 – Bình thường</option>
+                  <option value="4">4 – Thích</option>
+                  <option value="5">5 – Rất thích</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mức độ cố gắng</label>
+                <select id="sv_co_gang" required>
+                  <option value="1">1 – Không cố gắng</option>
+                  <option value="2">2 – Ít cố gắng</option>
+                  <option value="3">3 – Bình thường</option>
+                  <option value="4" selected>4 – Cố gắng</option>
+                  <option value="5">5 – Rất cố gắng</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Thời gian tự học/tuần</label>
+                <select id="sv_thoi_gian_tu_hoc" required>
+                  <option value="1" selected>1 – Dưới 30 phút</option>
+                  <option value="2">2 – 30 phút - 1 giờ</option>
+                  <option value="3">3 – 1 - 2 giờ</option>
+                  <option value="4">4 – 2 - 3 giờ</option>
+                  <option value="5">5 – Trên 3 giờ</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Tần suất làm bài tập</label>
+                <select id="sv_lam_bai_tap" required>
+                  <option value="1">1 – Không bao giờ</option>
+                  <option value="2">2 – Hiếm khi</option>
+                  <option value="3" selected>3 – Thỉnh thoảng</option>
+                  <option value="4">4 – Thường xuyên</option>
+                  <option value="5">5 – Luôn luôn</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mức độ tập trung trên lớp</label>
+                <select id="sv_tap_trung" required>
+                  <option value="1">1 – Rất mất tập trung</option>
+                  <option value="2">2 – Mất tập trung</option>
+                  <option value="3">3 – Bình thường</option>
+                  <option value="4" selected>4 – Tập trung</option>
+                  <option value="5">5 – Rất tập trung</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mức độ hiểu bài trên lớp</label>
+                <select id="sv_hieu_bai" required>
+                  <option value="1">1 – Không hiểu</option>
+                  <option value="2">2 – Hiểu ít</option>
+                  <option value="3">3 – Hiểu nửa</option>
+                  <option value="4" selected>4 – Hiểu phần lớn</option>
+                  <option value="5">5 – Hiểu hoàn toàn</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Thói quen ôn bài sau giờ học</label>
+                <select id="sv_on_bai" required>
+                  <option value="1">1 – Không bao giờ</option>
+                  <option value="2">2 – Hiếm khi</option>
+                  <option value="3" selected>3 – Thỉnh thoảng</option>
+                  <option value="4">4 – Thường xuyên</option>
+                  <option value="5">5 – Luôn luôn</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mức độ sử dụng ĐT khi học</label>
+                <select id="sv_dien_thoai" required>
+                  <option value="1">1 – Rất nhiều</option>
+                  <option value="2">2 – Nhiều</option>
+                  <option value="3">3 – Bình thường</option>
+                  <option value="4" selected>4 – Ít</option>
+                  <option value="5">5 – Rất ít/Không</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Mục tiêu điểm HK2</label>
+                <select id="sv_muc_tieu" required>
+                  <option value="2">2 – Điểm 5-6.4</option>
+                  <option value="3">3 – Điểm 6.5-7.9</option>
+                  <option value="4">4 – Điểm 8-8.9</option>
+                  <option value="5" selected>5 – Từ 9 trở lên</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Khả năng tự thực hành</label>
+                <select id="sv_thuc_hanh" required>
+                  <option value="1">1 – Rất kém</option>
+                  <option value="2">2 – Kém</option>
+                  <option value="3" selected>3 – Bình thường</option>
+                  <option value="4">4 – Tốt</option>
+                  <option value="5">5 – Rất tốt</option>
+                </select>
+              </div>
+            </div>
+            <div style="text-align: center; margin-top: 24px">
+              <button type="submit" class="btn-predict">
+                &#9889; Dự đoán điểm cuối kỳ
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div id="result-panel" class="result-panel">
+          <div id="score-display" class="score-display">
+            <div class="score-label">Điểm cuối kỳ dự đoán</div>
+            <div id="score-value" class="score-value">--</div>
+            <div id="rating-badge" class="rating-badge">--</div>
+            <div class="score-label" >
+              Mô hình: <strong id="model-used">--</strong>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>So sánh dự đoán từ tất cả mô hình</h2>
+            <div id="all-predictions" class="model-predictions"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: RESULTS -->
+      <div id="tab-results" class="tab-content">
+        <div class="info-grid">
+          <div class="info-card">
+            <div class="info-value">{{ metrics.test_rmse | round(4) }}</div>
+            <div class="info-label">Best Test RMSE</div>
+          </div>
+          <div class="info-card">
+            <div class="info-value">{{ metrics.test_r2 | round(4) }}</div>
+            <div class="info-label">Best Test R²</div>
+          </div>
+          <div class="info-card">
+            <div class="info-value">{{ metrics.test_mae | round(4) }}</div>
+            <div class="info-label">Best Test MAE</div>
+          </div>
+          <div class="info-card">
+            <div class="info-value" style="font-size: 1.5rem">
+              {{ model_name }}
+            </div>
+            <div class="info-label">Mô hình tốt nhất</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>&#128203; Bảng so sánh mô hình</h2>
+          <div style="overflow-x: auto">
+            <table class="results-table">
+              <thead>
+                <tr>
+                  <th>Mô hình</th>
+                  <th>Train RMSE</th>
+                  <th>Test RMSE</th>
+                  <th>Test MAE</th>
+                  <th>Test R²</th>
+                  <th>CV RMSE</th>
+                  <th>CV R²</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for r in results %}
+                <tr
+                  {%
+                  if
+                  r.Model==""
+                  "model_name"
+                  %}class="best-row"
+                  {%
+                  endif
+                  %}
+                >
+                  <td>
+                    <strong>{{ r.Model }}</strong>
+                    {% if r.Model == model_name %}<span
+                      class="metric-badge best"
+                      >&#9733; Best</span
+                    >{% endif %}
+                  </td>
+                  <td>{{ "%.4f" | format(r.Train_RMSE) }}</td>
+                  <td>{{ "%.4f" | format(r.Test_RMSE) }}</td>
+                  <td>{{ "%.4f" | format(r.Test_MAE) }}</td>
+                  <td>{{ "%.4f" | format(r.Test_R2) }}</td>
+                  <td>
+                    {{ "%.4f" | format(r.CV_RMSE_Mean) }} &plusmn; {{ "%.4f" |
+                    format(r.CV_RMSE_Std) }}
+                  </td>
+                  <td>
+                    {{ "%.4f" | format(r.CV_R2_Mean) }} &plusmn; {{ "%.4f" |
+                    format(r.CV_R2_Std) }}
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>&#128221; Giải thích Metrics</h2>
+          <ul style="padding-left: 20px; line-height: 2">
+            <li>
+              <strong>RMSE</strong> (Root Mean Squared Error): Sai số bình
+              phương trung bình, càng thấp càng tốt. Đơn vị: điểm.
+            </li>
+            <li>
+              <strong>MAE</strong> (Mean Absolute Error): Sai số tuyệt đối trung
+              bình, dễ hiểu hơn RMSE. Đơn vị: điểm.
+            </li>
+            <li>
+              <strong>R²</strong> (Coefficient of Determination): Tỷ lệ phương
+              sai được giải thích, 1.0 = hoàn hảo, 0 = tương đương dự đoán bằng
+              mean.
+            </li>
+            <li>
+              <strong>CV</strong> (Cross-Validation): Đánh giá trên nhiều fold
+              để kiểm tra tính ổn định của mô hình.
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- TAB 3: CHARTS -->
+      <div id="tab-charts" class="tab-content">
+        <div class="card">
+          <h2>&#128202; Biểu đồ phân tích (Click để phóng to)</h2>
+        </div>
+        <div class="charts-grid">
+          {% for chart in charts %}
+          <div class="chart-item" onclick="openModal('/charts/{{ chart }}')">
+            <img src="/charts/{{ chart }}" alt="{{ chart }}" loading="lazy" />
+            <div class="chart-title">
+              {{ chart.replace('.png','').replace('_',' ') }}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <!-- TAB 4: DATASET -->
+      <div id="tab-dataset" class="tab-content">
+        <div id="dataset-loading" style="text-align:center;padding:60px;color:var(--text-secondary)">
+          <div style="font-size:2rem">&#8987;</div>
+          <p>Đang tải thông tin dataset...</p>
+        </div>
+        <div id="dataset-content" style="display:none">
+
+          <!-- Overview Cards -->
+          <div class="info-grid" id="dataset-overview-cards"></div>
+
+          <!-- Grade Distribution -->
+          <div class="card">
+            <h2>&#127942; Phân bố Xếp loại</h2>
+            <div id="grade-dist-bars" style="display:flex;gap:8px;align-items:flex-end;height:120px;margin-top:12px"></div>
+            <div id="grade-dist-labels" style="display:flex;gap:8px;margin-top:8px"></div>
+          </div>
+
+          <!-- Feature Groups -->
+          <div class="card">
+            <h2>&#129513; Danh sách 47 Features theo Nhóm</h2>
+            <div id="feature-summary-badges" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px"></div>
+            <div id="feature-groups-container"></div>
+          </div>
+
+          <!-- All Data by Class -->
+          <div class="card">
+            <h2>&#128203; Toàn bộ dữ liệu theo lớp</h2>
+            <div id="class-tabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px"></div>
+            <div style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:10px">
+              <span id="class-student-count"></span>
+            </div>
+            <div style="overflow-x:auto;overflow-y:auto;max-height:420px;border:1px solid var(--border);border-radius:8px">
+              <table class="results-table" id="sample-data-table" style="min-width:700px">
+                <thead>
+                  <tr>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">#</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1;text-align:left">Họ tên</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGTX 1</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGTX 2</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGTX 3</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGGK</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGCK ✓</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">Vắng</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">Khảo sát</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">W.Score</th>
+                    <th style="position:sticky;top:0;background:#f1f5f9;z-index:1">ĐGTX Avg</th>
+                  </tr>
+                </thead>
+                <tbody id="sample-data-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 5: ANALYSIS -->
+      <div id="tab-analysis" class="tab-content">
+        <div class="card">
+          <h2>&#128300; Phân tích kết quả &amp; hướng cải thiện</h2>
+
+          <h3 style="margin-top: 16px; margin-bottom: 8px">
+            1. Tại sao R² thấp (~0.15)?
+          </h3>
+          <div class="analysis-box">
+            <ul>
+              <li>
+                <strong>Phân bố target rất hẹp:</strong> 75% HS có điểm ĐGCK từ
+                8.0-9.0 (std=0.78). Khi phương sai target thấp, R² bị "phạt"
+                nặng vì mẫu số (tổng phương sai) nhỏ.
+              </li>
+              <li>
+                <strong>Điểm danh không phân biệt:</strong> 69% HS không vắng
+                buổi nào, 91% vắng ≤1 buổi → feature điểm danh gần như hằng số.
+              </li>
+              <li>
+                <strong>Tương quan features-target yếu:</strong> Tương quan cao
+                nhất chỉ ~0.36-0.39 (dgtx_max, weighted_score).
+              </li>
+              <li>
+                <strong>Dữ liệu ít nhiễu nhưng ít biến thiên:</strong> Phần lớn
+                HS có vùng điểm tương tự → khó dự đoán chính xác ai được 8.5 vs
+                8.8.
+              </li>
+            </ul>
+          </div>
+
+          <h3 style="margin-top: 24px; margin-bottom: 8px">
+            2. R² thấp ≠ Mô hình kém
+          </h3>
+          <div
+            class="analysis-box"
+            style="background: #f0fdf4; border-color: #86efac"
+          >
+            <h3 style="color: #166534">Cách hiểu đúng:</h3>
+            <ul style="color: #14532d">
+              <li>
+                <strong>RMSE ~0.69:</strong> Sai số trung bình chỉ ~0.69 điểm
+                trên thang 10 → khá chính xác trong thực tế.
+              </li>
+              <li>
+                <strong>MAE ~0.53:</strong> Trung bình chỉ sai ~0.53 điểm → nếu
+                HS thực tế được 8.5, mô hình dự đoán khoảng 8.0-9.0.
+              </li>
+              <li>
+                Trong giáo dục, dự đoán sai <1 điểm là chấp nhận được cho mục
+                đích tư vấn học sinh.
+              </li>
+            </ul>
+          </div>
+
+          <h3 style="margin-top: 24px; margin-bottom: 8px">
+            3. Các hướng cải thiện tiếp theo
+          </h3>
+          <div
+            class="analysis-box"
+            style="background: #eff6ff; border-color: #93c5fd"
+          >
+            <h3 style="color: #1e3a8a">Gợi ý:</h3>
+            <ul style="color: #1e40af">
+              <li>
+                <strong>Thêm dữ liệu:</strong> Điểm các môn khác (Toán, Lý,
+                Hóa...), kết quả THPT, thông tin gia đình.
+              </li>
+              <li>
+                <strong>Dữ liệu HK2:</strong> Khi có điểm HK2, có thể dùng HK1
+                dự đoán HK2 — cải thiện đáng kể.
+              </li>
+              <li>
+                <strong>Deep Learning:</strong> Neural Network nếu có đủ dữ liệu
+                (>2000 mẫu).
+              </li>
+            </ul>
+          </div>
+
+          <h3 style="margin-top: 24px; margin-bottom: 8px">
+            4. Features quan trọng nhất
+          </h3>
+          <div
+            class="analysis-box"
+            style="background: #faf5ff; border-color: #c084fc"
+          >
+            <h3 style="color: #581c87">
+              Top 5 đặc trưng có ảnh hưởng lớn nhất:
+            </h3>
+            <ul style="color: #6b21a8">
+              <li>
+                <strong>weighted_score</strong> (0.4×ĐGGK + 0.3×ĐGTX3 +
+                0.2×ĐGTX2 + 0.1×ĐGTX1) — corr = 0.387
+              </li>
+              <li><strong>dggk × dgtx_max</strong> — corr = 0.379</li>
+              <li><strong>dggk × dgtx_avg</strong> — corr = 0.373</li>
+              <li><strong>dgtx_max_sq</strong> — corr = 0.361</li>
+              <li><strong>dgtx_max</strong> — corr = 0.358</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Image Modal -->
+    <div id="image-modal" class="modal-overlay" onclick="closeModal()">
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+      <img id="modal-image" src="" alt="Chart" />
+    </div>
+
+    <footer>
+      <p>Đề tài Thạc sĩ: Dự đoán điểm cuối kỳ Tin Học bằng Machine Learning</p>
+      <p>Models: Ridge Regression, Random Forest, XGBoost, Stacking Ensemble</p>
+    </footer>
+
+    <script>
+      // Tab switching
+      function switchTab(tabName, btn) {
+        document
+          .querySelectorAll(".tab-content")
+          .forEach((t) => t.classList.remove("active"));
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b) => b.classList.remove("active"));
+        document.getElementById("tab-" + tabName).classList.add("active");
+        if (btn) btn.classList.add("active");
+        else event.target.classList.add("active");
+        if (tabName === 'dataset') loadDataset();
+      }
+
+      // Image modal
+      function openModal(src) {
+        document.getElementById("modal-image").src = src;
+        document.getElementById("image-modal").classList.add("show");
+      }
+
+      function closeModal() {
+        document.getElementById("image-modal").classList.remove("show");
+      }
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeModal();
+      });
+
+      // ── Dataset Tab ──
+      let datasetLoaded = false;
+
+      async function loadDataset() {
+        if (datasetLoaded) return;
+        datasetLoaded = true;
+        try {
+          const res = await fetch('/api/dataset');
+          const d = await res.json();
+          if (d.error) { alert('Lỗi tải dataset: ' + d.error); return; }
+
+          // Overview cards
+          const oc = document.getElementById('dataset-overview-cards');
+          const cards = [
+            { val: d.overview.total_samples, label: 'Tổng học sinh' },
+            { val: d.overview.with_survey + ' (' + d.overview.survey_pct + '%)', label: 'Đã làm khảo sát' },
+            { val: d.overview.n_classes + ' lớp', label: 'Tổng số lớp' },
+            { val: d.overview.n_features, label: 'Số Features' },
+            { val: d.overview.target_mean + ' ± ' + d.overview.target_std, label: 'ĐGCK Mean ± Std' },
+            { val: d.overview.target_min + ' – ' + d.overview.target_max, label: 'ĐGCK Min – Max' },
+          ];
+          oc.innerHTML = cards.map(c => `
+            <div class="info-card">
+              <div class="info-value" style="font-size:1.5rem">${c.val}</div>
+              <div class="info-label">${c.label}</div>
+            </div>`).join('');
+
+          // Grade distribution bars
+          const gradeColors = { 'Kém (<5)':'#dc2626','Yếu (5–6.4)':'#f97316','TB (6.5–7.9)':'#eab308','Khá (8.0–8.9)':'#2563eb','Giỏi (9–10)':'#16a34a' };
+          const gdist = d.grade_distribution;
+          const maxVal = Math.max(...Object.values(gdist));
+          const barsEl = document.getElementById('grade-dist-bars');
+          const labelsEl = document.getElementById('grade-dist-labels');
+          barsEl.innerHTML = '';
+          labelsEl.innerHTML = '';
+          Object.entries(gdist).forEach(([label, cnt]) => {
+            const pct = (cnt / maxVal * 100).toFixed(0);
+            const col = gradeColors[label] || '#64748b';
+            barsEl.innerHTML += `
+              <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                <span style="font-size:0.8rem;font-weight:700;color:${col}">${cnt}</span>
+                <div style="width:100%;height:${pct}px;background:${col};border-radius:4px 4px 0 0;min-height:4px"></div>
+              </div>`;
+            labelsEl.innerHTML += `<div style="flex:1;text-align:center;font-size:0.75rem;color:var(--text-secondary)">${label}</div>`;
+          });
+
+          // Feature summary badges
+          const fsBadges = document.getElementById('feature-summary-badges');
+          fsBadges.innerHTML = d.feature_groups.map(g =>
+            `<span style="background:${g.color}15;color:${g.color};border:1px solid ${g.color}40;padding:4px 12px;border-radius:20px;font-size:0.82rem;font-weight:600">${g.group} (${g.count})</span>`
+          ).join('');
+
+          // Feature groups
+          const fgContainer = document.getElementById('feature-groups-container');
+          fgContainer.innerHTML = d.feature_groups.map(g => `
+            <div style="margin-bottom:20px">
+              <div style="background:${g.color}12;border-left:4px solid ${g.color};padding:8px 14px;border-radius:0 8px 8px 0;margin-bottom:8px">
+                <strong style="color:${g.color}">${g.group}</strong>
+                <span style="margin-left:8px;font-size:0.82rem;color:var(--text-secondary)">${g.count} features</span>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;padding-left:8px">
+                ${g.features.map(f => `
+                  <div style="display:flex;align-items:flex-start;gap:8px;padding:8px 10px;background:#f8fafc;border-radius:6px;border:1px solid var(--border)">
+                    <code style="background:${g.color}18;color:${g.color};padding:2px 7px;border-radius:4px;font-size:0.78rem;white-space:nowrap;font-weight:700">${f.name}</code>
+                    <div>
+                      <div style="font-weight:600;font-size:0.85rem">${f.label}</div>
+                      <div style="font-size:0.78rem;color:var(--text-secondary)">${f.desc}</div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>`).join('');
+
+          // All data by class tabs
+          const classKeys = Object.keys(d.class_data).sort((a, b) => {
+            return parseInt(a.replace('10A', '')) - parseInt(b.replace('10A', ''));
+          });
+
+          const classTabsEl = document.getElementById('class-tabs');
+          const sampleBodyEl = document.getElementById('sample-data-body');
+          const classCountEl = document.getElementById('class-student-count');
+
+          window._classData = d.class_data;
+          window.renderClassData = function(cls) {
+            document.querySelectorAll('.class-tab-btn').forEach(b =>
+              b.classList.toggle('active', b.dataset.cls === cls));
+            const rows = window._classData[cls];
+            classCountEl.textContent = cls + ': ' + rows.length + ' học sinh';
+            sampleBodyEl.innerHTML = rows.map((row, i) => `
+              <tr>
+                <td>${i + 1}</td>
+                <td style="text-align:left;white-space:nowrap;font-weight:600">${row.ho_ten}</td>
+                <td>${row.dgtx_1}</td>
+                <td>${row.dgtx_2}</td>
+                <td>${row.dgtx_3}</td>
+                <td>${row.dggk}</td>
+                <td><strong style="color:var(--primary)">${row.dgck}</strong></td>
+                <td>${row.tong_vang}</td>
+                <td>${row.has_survey ? '✅' : '—'}</td>
+                <td>${row.weighted_score}</td>
+                <td>${row.dgtx_avg}</td>
+              </tr>`).join('');
+          };
+
+          classTabsEl.innerHTML = classKeys.map(cls =>
+            `<button class="class-tab-btn" data-cls="${cls}"
+              onclick="window.renderClassData('${cls}')"
+              style="padding:5px 14px;border:1px solid var(--border);border-radius:20px;background:#f8fafc;cursor:pointer;font-size:0.82rem;font-weight:600;color:var(--text-secondary);transition:all 0.15s"
+            >${cls}</button>`
+          ).join('');
+
+          window.renderClassData(classKeys[0]);
+
+          document.getElementById('dataset-loading').style.display = 'none';
+          document.getElementById('dataset-content').style.display = 'block';
+        } catch(err) {
+          document.getElementById('dataset-loading').innerHTML = '<p style="color:red">Lỗi tải dữ liệu: ' + err.message + '</p>';
+        }
+      }
+
+      // Prediction form
+      document
+        .getElementById("predict-form")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const data = {
+            dgtx_1: parseFloat(document.getElementById("dgtx_1").value),
+            dgtx_2: parseFloat(document.getElementById("dgtx_2").value),
+            dgtx_3: parseFloat(document.getElementById("dgtx_3").value),
+            dggk: parseFloat(document.getElementById("dggk").value),
+            tong_vang: parseInt(document.getElementById("tong_vang").value),
+            sv_yeu_thich: parseInt(
+              document.getElementById("sv_yeu_thich").value,
+            ),
+            sv_co_gang: parseInt(document.getElementById("sv_co_gang").value),
+            sv_thoi_gian_tu_hoc: parseInt(
+              document.getElementById("sv_thoi_gian_tu_hoc").value,
+            ),
+            sv_lam_bai_tap: parseInt(
+              document.getElementById("sv_lam_bai_tap").value,
+            ),
+            sv_tap_trung: parseInt(
+              document.getElementById("sv_tap_trung").value,
+            ),
+            sv_hieu_bai: parseInt(document.getElementById("sv_hieu_bai").value),
+            sv_on_bai: parseInt(document.getElementById("sv_on_bai").value),
+            sv_dien_thoai: parseInt(
+              document.getElementById("sv_dien_thoai").value,
+            ),
+            sv_muc_tieu: parseInt(document.getElementById("sv_muc_tieu").value),
+            sv_thuc_hanh: parseInt(
+              document.getElementById("sv_thuc_hanh").value,
+            ),
+          };
+
+          try {
+            const response = await fetch("/predict", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(data),
+            });
+
+            const result = await response.json();
+
+            if (result.error) {
+              alert("Lỗi: " + result.error);
+              return;
+            }
+
+            // Show result
+            const panel = document.getElementById("result-panel");
+            panel.classList.add("show");
+
+            const scoreDisplay = document.getElementById("score-display");
+            scoreDisplay.className = "score-display " + result.rating_class;
+
+            document.getElementById("score-value").textContent =
+              result.best_prediction.toFixed(2);
+            document.getElementById("rating-badge").textContent = result.rating;
+            document.getElementById("model-used").textContent =
+              result.best_model;
+
+            // All predictions
+            const modelNames = {
+              ridge: "Ridge Regression",
+              random_forest: "Random Forest",
+              xgboost: "XGBoost",
+              stacking: "Stacking Ensemble",
+            };
+
+            const predContainer = document.getElementById("all-predictions");
+            predContainer.innerHTML = "";
+
+            for (const [key, score] of Object.entries(result.all_predictions)) {
+              const isModel = result.best_model
+                .toLowerCase()
+                .includes(key.replace("_", " "));
+              const card = document.createElement("div");
+              card.className = "model-pred-card" + (isModel ? " best" : "");
+              card.innerHTML = `
+                        <div class="model-name">${modelNames[key] || key}</div>
+                        <div class="model-score">${score.toFixed(2)}</div>
+                    `;
+              predContainer.appendChild(card);
+            }
+
+            // Scroll to result
+            panel.scrollIntoView({ behavior: "smooth", block: "start" });
+          } catch (err) {
+            alert("Lỗi kết nối: " + err.message);
+          }
+        });
+    </script>
+  </body>
+</html>

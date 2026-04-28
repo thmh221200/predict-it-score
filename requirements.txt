@@ -1,0 +1,8 @@
+flask
+numpy
+scikit-learn
+xgboost
+pandas
+openpyxl
+lightgbm
+optuna
